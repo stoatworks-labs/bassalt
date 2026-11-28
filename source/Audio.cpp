@@ -9,10 +9,19 @@ namespace
 {
 /// A one-pole coefficient for a time constant, given the frame length. Returns
 /// 1 -- snap straight to the target -- for a time constant of zero.
-float coefficient( float dt, float tau )
+///
+/// No time passed is no change: 0, not 1. Resolume draws each instant two or
+/// more times, and a follower that snapped whenever dt was 0 took its whole
+/// release on every second draw -- the bass never fell away gently, the
+/// adaptive onset floor was reset to that draw's zero flux so a Kick fired on
+/// the spectrum's noise, and the latched kick was dropped. `first` is the
+/// one exception: on the very first frame there is nothing to filter from.
+float coefficient( float dt, float tau, bool first )
 {
-	if( tau <= 1e-4f || dt <= 0.0f )
+	if( tau <= 1e-4f )
 		return 1.0f;
+	if( dt <= 0.0f )
+		return first ? 1.0f : 0.0f;
 
 	return 1.0f - std::exp( -dt / tau );
 }
@@ -56,11 +65,12 @@ void Analyser::Update( const float* bins, int count, float dt, const Settings& s
 {
 	const int n = std::clamp( count, 0, kBins );
 
-	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ) );
-	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ) );
-	const float peakFall = coefficient( dt, kPeakTau );
-	const float fluxFall = coefficient( dt, 1.0f );
-	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ) );
+	const bool first     = !primed;
+	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ), first );
+	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ), first );
+	const float peakFall = coefficient( dt, kPeakTau, first );
+	const float fluxFall = coefficient( dt, 1.0f, first );
+	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ), first );
 
 	float sum      = 0.0f;
 	float riseSum  = 0.0f;

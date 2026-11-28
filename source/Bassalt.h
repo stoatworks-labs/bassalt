@@ -199,7 +199,26 @@ public:
 		audioPriming = prime;
 	}
 
+	/// The host clock's unit as voted on: 0 while undecided (the lamp is on the
+	/// wall clock), 1 for seconds, 0.001 for milliseconds. For --clock.
+	double ClockScale() const
+	{
+		return clockScale;
+	}
+
+	/// Draws taken as repeats of an instant already drawn (see RepeatedDraw),
+	/// and the guard switched off for the negative control. For --repeat.
+	unsigned long long RepeatDraws() const
+	{
+		return repeatDraws;
+	}
+	void SetRepeatGuardForTest( bool on )
+	{
+		repeatGuard = on;
+	}
+
 private:
+	bool RepeatedDraw();
 	void UpdateClock();
 	void UpdateAudio( double dt );
 
@@ -239,7 +258,13 @@ private:
 	Multigrid flow;       ///< psi
 	Multigrid inflate;    ///< the lens thickness
 	int stateIndex = 0;
+
+	/// The lens thickness in `inflate` belongs to the current state, solved at
+	/// these spacings: a repeat draw of the same instant reuses it rather than
+	/// taking another V-cycle (see ProcessOpenGL).
 	bool haveThickness = false;
+	double thicknessDx = 0.0;
+	double thicknessDy = 0.0;
 
 	/// The fastest face, read back a frame late (see Simulate). Negative:
 	/// unknown, read it now.
@@ -270,6 +295,13 @@ private:
 	double lastNow      = -1.0;
 	double simTime      = 0.0;
 	bool settledJump    = false;
+
+	/// Resolume draws each instant two or more times (preview, output,
+	/// thumbnails) with SetTime repeating the same time. RepeatedDraw() counts
+	/// the run of draws at one instant; see kRepeatSeconds.
+	int repeatRun                  = 0;
+	unsigned long long repeatDraws = 0;
+	bool repeatGuard               = true;
 
 	//-------------------------------------------------------------------
 	// The bulb and the events.

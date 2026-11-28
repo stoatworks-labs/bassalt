@@ -1,0 +1,283 @@
+{
+  "SW Bassalt": {
+    "uid": "BS01",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "drywet": true
+      },
+      {
+        "name": "Lamp Height",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.47699999809265137
+      },
+      {
+        "name": "Gap",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.46299999952316284
+      },
+      {
+        "name": "Detail",
+        "type": "choice",
+        "options": [
+          "64",
+          "96",
+          "128",
+          "192",
+          "256"
+        ],
+        "default": "128",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 2.0
+      },
+      {
+        "name": "Speed",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.1926111876964569
+      },
+      {
+        "name": "Ambient",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4000000059604645
+      },
+      {
+        "name": "Bulb",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Bulb Lag",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.550000011920929
+      },
+      {
+        "name": "Coil",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Salt",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.15000000596046448
+      },
+      {
+        "name": "Wax Amount",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.28600001335144043
+      },
+      {
+        "name": "Surface Tension",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.44699999690055847
+      },
+      {
+        "name": "Wax Viscosity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4339999854564667
+      },
+      {
+        "name": "Melting Point",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4300000071525574
+      },
+      {
+        "name": "Audio",
+        "type": "choice",
+        "options": [
+          "Local",
+          "Composition",
+          "External"
+        ],
+        "default": "Composition",
+        "values": [
+          2.0,
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Bass",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Bass Band",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.1428571492433548
+      },
+      {
+        "name": "Kick",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Clip",
+        "type": "choice",
+        "options": [
+          "Behind",
+          "Dyed"
+        ],
+        "default": "Behind",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Pour Threshold",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Clip Heat",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Wax Colour",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Wax Colour_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "Wax Colour_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.11999999731779099
+      },
+      {
+        "name": "Liquid Tint",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.8500000238418579
+      },
+      {
+        "name": "Tint_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.550000011920929
+      },
+      {
+        "name": "Tint_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.75
+      },
+      {
+        "name": "Glow",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Glass",
+        "type": "choice",
+        "options": [
+          "Flat",
+          "Cylinder"
+        ],
+        "default": "Flat",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Refraction",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "View",
+        "type": "choice",
+        "options": [
+          "Lamp",
+          "Temperature",
+          "Wax",
+          "Velocity",
+          "Density"
+        ],
+        "default": "Lamp",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      }
+    ]
+  }
+}

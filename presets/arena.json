@@ -1,0 +1,173 @@
+{
+  "SW Bassalt": {
+    "kind": "effect",
+    "uid": "BS01",
+    "keep": [
+      "Detail",
+      "Pour Threshold",
+      "Wax Amount",
+      "Audio",
+      "Mix",
+      "View",
+      "Opacity"
+    ],
+    "presets": [
+      {
+        "name": "Classic",
+        "params": {
+          "Lamp Height": 0.477,
+          "Gap": 0.463,
+          "Ambient": 0.4,
+          "Coil": 0.5,
+          "Melting Point": 0.43,
+          "Speed": 0.5,
+          "Bulb": 0.5,
+          "Bulb Lag": 0.55,
+          "Salt": 0.15,
+          "Surface Tension": 0.447,
+          "Wax Viscosity": 0.434,
+          "Clip": "Behind",
+          "Glass": "Cylinder",
+          "Wax Colour": 1.0,
+          "Wax Colour_Green": 0.35,
+          "Wax Colour_Blue": 0.1,
+          "Liquid Tint": 0.75,
+          "Tint_Green": 0.45,
+          "Tint_Blue": 0.85,
+          "Glow": 0.7,
+          "Refraction": 0.3
+        }
+      },
+      {
+        "name": "Dyed",
+        "params": {
+          "Lamp Height": 0.477,
+          "Gap": 0.463,
+          "Ambient": 0.4,
+          "Coil": 0.5,
+          "Melting Point": 0.43,
+          "Speed": 0.5,
+          "Bulb": 0.5,
+          "Bulb Lag": 0.55,
+          "Salt": 0.15,
+          "Surface Tension": 0.447,
+          "Wax Viscosity": 0.434,
+          "Clip": "Dyed",
+          "Glass": "Flat",
+          "Liquid Tint": 0.85,
+          "Tint_Green": 0.55,
+          "Tint_Blue": 0.75,
+          "Glow": 0.5
+        }
+      },
+      {
+        "name": "Bass Lamp",
+        "params": {
+          "Lamp Height": 0.477,
+          "Gap": 0.463,
+          "Ambient": 0.4,
+          "Coil": 0.5,
+          "Melting Point": 0.43,
+          "Speed": 0.5,
+          "Bulb": 0.25,
+          "Bulb Lag": 0.35,
+          "Bass": 0.25,
+          "Bass Band": 0.143,
+          "Kick": 0.02,
+          "Salt": 0.0,
+          "Surface Tension": 0.447,
+          "Wax Viscosity": 0.434,
+          "Clip": "Behind",
+          "Glass": "Flat",
+          "Wax Colour": 1.0,
+          "Wax Colour_Green": 0.15,
+          "Wax Colour_Blue": 0.35,
+          "Liquid Tint": 0.35,
+          "Tint_Green": 0.55,
+          "Tint_Blue": 0.95,
+          "Glow": 0.7,
+          "Refraction": 0.3
+        }
+      },
+      {
+        "name": "Rush",
+        "params": {
+          "Lamp Height": 0.477,
+          "Gap": 0.463,
+          "Ambient": 0.4,
+          "Coil": 0.5,
+          "Melting Point": 0.43,
+          "Speed": 0.6,
+          "Bulb": 0.55,
+          "Bulb Lag": 0.55,
+          "Salt": 0.15,
+          "Surface Tension": 0.447,
+          "Wax Viscosity": 0.3,
+          "Clip": "Behind",
+          "Glass": "Flat",
+          "Wax Colour": 1.0,
+          "Wax Colour_Green": 0.55,
+          "Wax Colour_Blue": 0.05,
+          "Liquid Tint": 0.95,
+          "Tint_Green": 0.35,
+          "Tint_Blue": 0.25,
+          "Glow": 0.8,
+          "Refraction": 0.3
+        }
+      },
+      {
+        "name": "Big Blobs",
+        "params": {
+          "Lamp Height": 0.477,
+          "Gap": 0.463,
+          "Ambient": 0.4,
+          "Coil": 0.5,
+          "Melting Point": 0.43,
+          "Speed": 0.55,
+          "Bulb": 0.5,
+          "Bulb Lag": 0.55,
+          "Salt": 0.15,
+          "Surface Tension": 0.632,
+          "Wax Viscosity": 0.6,
+          "Clip": "Behind",
+          "Glass": "Cylinder",
+          "Wax Colour": 0.35,
+          "Wax Colour_Green": 1.0,
+          "Wax Colour_Blue": 0.25,
+          "Liquid Tint": 0.55,
+          "Tint_Green": 0.75,
+          "Tint_Blue": 0.95,
+          "Glow": 0.6,
+          "Refraction": 0.5
+        }
+      },
+      {
+        "name": "Clip Melt",
+        "params": {
+          "Lamp Height": 0.477,
+          "Gap": 0.463,
+          "Ambient": 0.4,
+          "Coil": 0.5,
+          "Melting Point": 0.43,
+          "Speed": 0.5,
+          "Bulb": 0.3,
+          "Bulb Lag": 0.55,
+          "Clip Heat": 0.5,
+          "Salt": 0.15,
+          "Surface Tension": 0.447,
+          "Wax Viscosity": 0.434,
+          "Clip": "Behind",
+          "Glass": "Flat",
+          "Wax Colour": 1.0,
+          "Wax Colour_Green": 0.3,
+          "Wax Colour_Blue": 0.12,
+          "Liquid Tint": 0.85,
+          "Tint_Green": 0.55,
+          "Tint_Blue": 0.75,
+          "Glow": 0.5,
+          "Refraction": 0.3
+        }
+      }
+    ]
+  }
+}

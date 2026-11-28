@@ -991,7 +991,8 @@ vec3 ramp( float t )
 
 void main()
 {
-	vec3 clip = clipAt( uv );
+	//The clip as it came in, premultiplied, alpha and all: what Mix fades from.
+	vec4 clip = texture( InputTexture, clamp( uv, vec2( 0.0 ), vec2( 1.0 ) ) * MaxUV );
 	float W   = LampSize.x;
 	float H   = LampSize.y;
 
@@ -1093,7 +1094,10 @@ void main()
 			col += vec3( 0.35 * Glow * exp( -( ( across - 0.55 ) / 0.04 ) * ( ( across - 0.55 ) / 0.04 ) ) );
 	}
 
-	fragColor = vec4( mix( clip, col, MixAmount ), 1.0 );
+	//The lamp fills the frame and is opaque; Mix fades the clip into it, alpha
+	//included, so Mix 0 hands a keyed clip back untouched. The alpha is written
+	//so an opaque clip's is exactly 1 at every Mix.
+	fragColor = vec4( mix( clip.rgb, col, MixAmount ), clip.a + ( 1.0 - clip.a ) * MixAmount );
 }
 `;
 

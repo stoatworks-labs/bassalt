@@ -301,9 +301,34 @@ fi
 step "Checks"
 #---------------------------------------------------------------------------
 # Every claim the README makes, in the order the README makes them.
-for check in still volume persist crossover darcy multigrid diffusion rt heat bulb glass aspect lens state; do
+for check in still volume persist crossover darcy multigrid diffusion rt heat bulb glass aspect lens state \
+             repeat clock alpha diag; do
 	"$BUILD/bstest" --$check || fail "bstest --$check"
 done
+
+#---------------------------------------------------------------------------
+step "Repeat draws"
+#---------------------------------------------------------------------------
+# Resolume draws each instant two or more times (the preview, the output,
+# thumbnails) with SetTime repeating the same time. Four seconds of the lamp
+# with a beat, Kick and Bass, every frame drawn once and then three times:
+# the films must match byte for byte. v0.1.1 took another lens V-cycle and
+# another audio update on every repeat, and 4.2 million of the 55 million
+# bytes differed.
+repeat_dir="$( mktemp -d )"
+"$BUILD/bstest" --film 240 --size 320x180 --beat --set "Kick=0.5" --set "Bass=0.5" >"$repeat_dir/once.raw" \
+	|| fail "the film drawn once"
+"$BUILD/bstest" --film 240 --size 320x180 --beat --set "Kick=0.5" --set "Bass=0.5" --repeat 3 >"$repeat_dir/thrice.raw" \
+	|| fail "the film drawn three times a frame"
+if cmp -s "$repeat_dir/once.raw" "$repeat_dir/thrice.raw"; then
+	echo "ok   240 frames drawn once and three times a frame: byte-identical ($(wc -c <"$repeat_dir/once.raw" | tr -d ' ') bytes)"
+	rm -rf "$repeat_dir"
+else
+	# cmp exits 1 on a difference, which pipefail would turn into an exit here.
+	differ="$( { cmp -l "$repeat_dir/once.raw" "$repeat_dir/thrice.raw" || true; } | wc -l | tr -d ' ' )"
+	rm -rf "$repeat_dir"
+	fail "drawn three times a frame, $differ bytes of the film differ from drawing it once"
+fi
 
 #---------------------------------------------------------------------------
 step "Negative controls"
@@ -329,5 +354,21 @@ python3 tools/sweep.py --build "$(basename "$BUILD")"
 step "Cost"
 #---------------------------------------------------------------------------
 "$BUILD/bstest" --bench
+
+#---------------------------------------------------------------------------
+step "Arena presets"
+#---------------------------------------------------------------------------
+# Resolume's own preset menu. The XML CMake compiles in is built from
+# presets/arena.json by the fleet kit in stoatworks-backend/resolume-presets.
+# The kit lives outside this repo, so a machine without the backend checkout
+# skips the check.
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	echo "   presets/arena/**.xml agrees with presets/arena.json"
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
 
 printf '\n\033[32mall green\033[0m\n'

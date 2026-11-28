@@ -1,5 +1,7 @@
 #include "Bassalt.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 
@@ -33,6 +35,16 @@ constexpr int kClockVotes = 4;
 /// Host seconds one frame may advance by. The host's clock jumps when the
 /// composition is scrubbed or the machine sleeps.
 constexpr double kMaxFrameDelta = 0.25;
+
+/// Resolume draws each instant two or more times -- the preview, the output,
+/// thumbnails -- with SetTime repeating the same time. A draw whose host time
+/// moved by less than this (and not backwards) is a repeat: it draws the
+/// lamp as it is and steps nothing, neither the clock's vote, nor the audio,
+/// nor the lens solve. More than kMaxRepeats in a row is a stopped clock, not
+/// a repeat, and the next draw counts again. The fleet's guard (afterglow,
+/// regauss and others), and `bstest --repeat` checks it.
+constexpr double kRepeatSeconds = 0.0005;
+constexpr int kMaxRepeats       = 8;
 
 /// The dye relaxes back at this rate (1/s of lamp time) per unit of stretch
 /// past 4:1.
@@ -150,6 +162,18 @@ void Multigrid::ClearSolution()
 }
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	bassalt::diag::init();
+	bassalt::diag::info( message );
+}
+} // namespace
+
 BassaltPlugin::BassaltPlugin()
 {
 	SetMinInputs( 1 );
@@ -290,6 +314,10 @@ BassaltPlugin::BassaltPlugin()
 	}
 	for( unsigned int id = PT_ABOUT_TEXT; id < PT_COUNT; ++id )
 		SetParamGroup( id, "About" );
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 //---------------------------------------------------------------------------
@@ -365,9 +393,10 @@ bool BassaltPlugin::ensureBuffers( const physics::Grid& wanted, GLsizei width, G
 //---------------------------------------------------------------------------
 // The pass plumbing. Raw GL rather than the SDK's Scoped* bindings: those
 // clear to 0 on exit instead of restoring, on whichever unit is active then,
-// and a pass here binds up to four units -- the unwinding is wrong from three
-// (millpond, AGENTS.md). Every unit this file binds is unbound once at the
-// end of ProcessOpenGL instead, and `bstest --state` checks.
+// and a pass here binds up to five units -- the unwinding is wrong from three
+// (millpond, AGENTS.md). ProcessOpenGL's ScopedGLState puts every unit, the
+// program and the framebuffers back as the host had them instead, and
+// `bstest --state` checks.
 //---------------------------------------------------------------------------
 void BassaltPlugin::Begin( PassBuffer& target, Program& program )
 {
@@ -720,6 +749,8 @@ void BassaltPlugin::InflatePass()
 	//cell.
 	Cycle( inflate, 0 );
 	haveThickness = true;
+	thicknessDx   = grid.dx;
+	thicknessDy   = grid.dy;
 }
 
 //---------------------------------------------------------------------------
@@ -798,6 +829,29 @@ void BassaltPlugin::Simulate( double dtFrame, GLuint clipTexture, const FFGLTexC
 }
 
 //---------------------------------------------------------------------------
+bool BassaltPlugin::RepeatedDraw()
+{
+	if( !repeatGuard || hostTime < 0.0 || lastRawTime < 0.0 )
+	{
+		repeatRun = 0;
+		return false;
+	}
+
+	//Until the unit is voted on the raw step is read as seconds. A millisecond
+	//host's real step (16.7) is then far past the threshold, as a seconds
+	//host's (0.0167) is; read as milliseconds instead, every frame of a
+	//seconds host would look like a repeat.
+	const double scale = clockScale != 0.0 ? clockScale : 1.0;
+	const double step  = ( hostTime - lastRawTime ) * scale;
+	if( step >= 0.0 && step < kRepeatSeconds && ++repeatRun <= kMaxRepeats )
+	{
+		++repeatDraws;
+		return true;
+	}
+	repeatRun = 0;
+	return false;
+}
+
 void BassaltPlugin::UpdateClock()
 {
 	const double wallNow = wallSeconds();
@@ -881,16 +935,27 @@ FFResult BassaltPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	//-------------------------------------------------------------------
 	// Time. Frame-relative throughout: the host's clock overflows a float
 	// within hours, so only differences of it are ever taken, in double.
+	//
+	// A repeat draw of an instant (kRepeatSeconds) takes no time and moves
+	// nothing that measures it: not the clock's vote, whose wall-clock
+	// interval has to span a host step rather than the gap since the
+	// preview's draw; not the audio, which would hear the same spectrum
+	// again; not lastNow.
 	//-------------------------------------------------------------------
-	UpdateClock();
-	if( settledJump )
+	const bool repeated = RepeatedDraw();
+	double hostDt       = 0.0;
+	if( !repeated )
 	{
-		lastNow     = -1.0;
-		settledJump = false;
+		UpdateClock();
+		if( settledJump )
+		{
+			lastNow     = -1.0;
+			settledJump = false;
+		}
+		hostDt  = lastNow >= 0.0 ? std::clamp( now - lastNow, 0.0, kMaxFrameDelta ) : 0.0;
+		lastNow = now;
+		UpdateAudio( hostDt );
 	}
-	const double hostDt = lastNow >= 0.0 ? std::clamp( now - lastNow, 0.0, kMaxFrameDelta ) : 0.0;
-	lastNow             = now;
-	UpdateAudio( hostDt );
 
 	//-------------------------------------------------------------------
 	// The lamp, in metres.
@@ -914,8 +979,12 @@ FFResult BassaltPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	const float warmT = static_cast< float >(
 		lamp.ambient + share * BulbTarget() / ( physics::FaceConductance( lamp ) + physics::CapConductance( lamp ) ) );
 
+	//Whether the lamp this draw shows is not the one the last draw showed.
+	bool stateChanged = false;
+
 	if( fresh || resetWanted )
 	{
+		stateChanged = true;
 		EventPass( 0, static_cast< float >( lamp.ambient ), source.Handle, maxUV );
 		flow.ClearSolution();
 		inflate.ClearSolution();
@@ -932,6 +1001,7 @@ FFResult BassaltPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	}
 	if( warmWanted )
 	{
+		stateChanged = true;
 		EventPass( 1, warmT, source.Handle, maxUV );
 		bulbPower     = BulbTarget();
 		warmWanted    = false;
@@ -939,6 +1009,7 @@ FFResult BassaltPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	}
 	if( pourWanted )
 	{
+		stateChanged = true;
 		EventPass( 2, 0.0f, source.Handle, maxUV );
 		pourWanted    = false;
 		speedEstimate = -1.0;
@@ -946,15 +1017,23 @@ FFResult BassaltPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 
 	const double dt = hostDt * SpeedFromParam( params[ PT_SPEED ] );
 	if( dt > 0.0 )
+	{
 		Simulate( dt, source.Handle, maxUV );
+		stateChanged = stateChanged || lastSubsteps > 0;
+	}
 	else
 		lastSubsteps = 0;
 
 	const int view     = optionIndex( params[ PT_VIEW ], static_cast< int >( View::Count ) );
 	const int clipMode = optionIndex( params[ PT_CLIP ], static_cast< int >( ClipMode::Count ) );
 	const int glass    = optionIndex( params[ PT_GLASS ], static_cast< int >( Glass::Count ) );
-	haveThickness      = false;
-	if( view == static_cast< int >( View::Lamp ) && clipMode == static_cast< int >( ClipMode::Behind ) )
+	//The lens solve is one V-cycle a draw, warm-started, so it is stepped per
+	//draw rather than per instant: a repeat draw would converge it further and
+	//the preview and the output of one instant would differ. A repeat of an
+	//unchanged lamp draws the lenses the last draw solved.
+	if( view != static_cast< int >( View::Lamp ) || clipMode != static_cast< int >( ClipMode::Behind ) )
+		haveThickness = false;
+	else if( !( repeated && haveThickness && !stateChanged && thicknessDx == grid.dx && thicknessDy == grid.dy ) )
 		InflatePass();
 
 	//-------------------------------------------------------------------
@@ -997,11 +1076,8 @@ FFResult BassaltPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 		Draw();
 	}
 
-	//Everything this frame bound, unbound: see Begin().
-	for( int unit = 4; unit >= 0; --unit )
-		BindTexture( unit, 0 );
-	glUseProgram( 0 );
-
+	//`restore` puts back every texture unit, the program and the framebuffers
+	//as the host had them: see Begin().
 	return FF_SUCCESS;
 }
 
@@ -1018,9 +1094,6 @@ void BassaltPlugin::SolveForTest( int cycles, bool fromZero )
 	PropsPass();
 	FlowSolve( cycles, fromZero );
 	speedEstimate = -1.0;
-	for( int unit = 4; unit >= 0; --unit )
-		BindTexture( unit, 0 );
-	glUseProgram( 0 );
 	glBindFramebuffer( GL_FRAMEBUFFER, static_cast< GLuint >( previousFBO ) );
 }
 
@@ -1046,9 +1119,10 @@ FFResult BassaltPlugin::DeInitGL()
 	speedBuffer   = 0;
 	speedEstimate = -1.0;
 
-	grid       = physics::Grid {};
-	stateIndex = 0;
-	fresh      = true;
+	grid          = physics::Grid {};
+	stateIndex    = 0;
+	fresh         = true;
+	haveThickness = false;
 	return FF_SUCCESS;
 }
 
@@ -1082,6 +1156,7 @@ void BassaltPlugin::LoadStateForTest( const std::vector< float >& rgba )
 	glBindTexture( GL_TEXTURE_2D, 0 );
 	flow.ClearSolution();
 	inflate.ClearSolution();
+	haveThickness = false;
 	speedEstimate = -1.0;
 }
 

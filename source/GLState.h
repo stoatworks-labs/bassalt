@@ -21,6 +21,11 @@ namespace bassalt
 */
 struct SavedGLState
 {
+	/// Texture units put back as found. The passes bind units 0 to 4 and a
+	/// PassBuffer (re)allocation clears whichever unit is active; eight covers
+	/// both, and `bstest --state` dirties all eight.
+	static constexpr int kUnits = 8;
+
 	GLint viewport[ 4 ];
 	GLboolean blend;
 	GLint blendSrcRGB;
@@ -35,6 +40,13 @@ struct SavedGLState
 	GLint vertexArray;
 	GLint activeTexture;
 	GLint packBuffer;
+	GLint program;
+	GLint drawFramebuffer;
+	GLint readFramebuffer;
+	GLint textures[ kUnits ];
+	GLint activeUnitTexture;///< the active unit's, should it be past kUnits
+	GLint packAlignment;
+	GLint unpackAlignment;
 
 	void Capture()
 	{
@@ -62,6 +74,20 @@ struct SavedGLState
 		glGetIntegerv( GL_ACTIVE_TEXTURE, &activeTexture );
 		//The fastest-face read goes through a pixel-pack buffer.
 		glGetIntegerv( GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer );
+		glGetIntegerv( GL_PACK_ALIGNMENT, &packAlignment );
+		glGetIntegerv( GL_UNPACK_ALIGNMENT, &unpackAlignment );
+		//Put back as found, not cleared to 0: what the fleet's HostGLState
+		//does. The passes bind the program, the framebuffers and units 0-4.
+		glGetIntegerv( GL_CURRENT_PROGRAM, &program );
+		glGetIntegerv( GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer );
+		glGetIntegerv( GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer );
+		glGetIntegerv( GL_TEXTURE_BINDING_2D, &activeUnitTexture );
+		for( int unit = 0; unit < kUnits; ++unit )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + unit ) );
+			glGetIntegerv( GL_TEXTURE_BINDING_2D, &textures[ unit ] );
+		}
+		glActiveTexture( static_cast< GLenum >( activeTexture ) );
 	}
 
 	void Restore() const
@@ -86,8 +112,20 @@ struct SavedGLState
 		//Put back the host's, not 0: a host that keeps a vertex array bound
 		//across plugin calls would otherwise find it gone.
 		glBindVertexArray( static_cast< GLuint >( vertexArray ) );
-		glActiveTexture( static_cast< GLenum >( activeTexture ) );
 		glBindBuffer( GL_PIXEL_PACK_BUFFER, static_cast< GLuint >( packBuffer ) );
+		glPixelStorei( GL_PACK_ALIGNMENT, packAlignment );
+		glPixelStorei( GL_UNPACK_ALIGNMENT, unpackAlignment );
+		glUseProgram( static_cast< GLuint >( program ) );
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, static_cast< GLuint >( drawFramebuffer ) );
+		glBindFramebuffer( GL_READ_FRAMEBUFFER, static_cast< GLuint >( readFramebuffer ) );
+		for( int unit = 0; unit < kUnits; ++unit )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + unit ) );
+			glBindTexture( GL_TEXTURE_2D, static_cast< GLuint >( textures[ unit ] ) );
+		}
+		glActiveTexture( static_cast< GLenum >( activeTexture ) );
+		if( activeTexture - GL_TEXTURE0 >= kUnits )
+			glBindTexture( GL_TEXTURE_2D, static_cast< GLuint >( activeUnitTexture ) );
 	}
 };
 

@@ -7,6 +7,8 @@
 
 #if defined( _WIN32 )
 	#include <windows.h>
+#else
+	#include <sys/stat.h>
 #endif
 
 namespace bassalt::diag
@@ -67,8 +69,13 @@ void createDirectories( const std::string& path )
 	}
 	CreateDirectoryA( path.c_str(), nullptr );
 #else
-	std::string command = "mkdir -p '" + path + "'";
-	(void)std::system( command.c_str() );
+	//mkdir(2) a component at a time, not `std::system( "mkdir -p '...'" )`:
+	//that forked a shell out of the host's process for milliseconds, and a
+	//quote anywhere in the path ($HOME, BASSALT_LOG_DIR) broke the command, so
+	//the folder was never made and nothing was ever logged.
+	for( size_t i = 1; i <= path.size(); ++i )
+		if( i == path.size() || path[ i ] == '/' )
+			(void)::mkdir( path.substr( 0, i ).c_str(), 0755 );
 #endif
 }
 
