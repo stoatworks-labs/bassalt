@@ -374,7 +374,44 @@ it once.
 
 **This machine was shared.** Other sessions had ffmpeg at 700% and Arena up;
 timings moved 50% between runs. The bench takes the best and the median of five
-batches.
+batches. The 0.1.2 `tools/verify.sh` took 33 minutes under a load of 47; its
+run time needs measuring again on a quiet machine.
+
+**Resolume draws each instant two or more times** (the preview, the output, the
+thumbnails), with SetTime repeating the same time. The wax was never the
+problem: it steps by elapsed host time × Speed, so a repeat took 0 substeps. What
+ran once per *draw* was the lens solve, the audio update and the clock vote, so
+in v0.1.1 the preview and the output showed different lamps, Kick fired about
+three times too often (28 kicks against 10 in `--repeat`), always at full
+strength, and a bass-driven bulb never cooled in a breakdown. From 0.1.2 a draw
+within `kRepeatSeconds` (0.5 ms) of the last skips the clock vote, the frame's
+time step and the audio, and the lens solve re-runs only if the lamp or its grid
+changed; more than `kMaxRepeats` (8) in a row is a stopped clock. **Anything
+added per draw must key on host time**, and `--repeat N` reproduces Resolume's
+drawing in any mode.
+
+**The audio follower: no time, no change.** A zero-length update moved the
+envelope. `Audio.cpp` now treats dt = 0 as no change.
+
+**The clock vote counted repeats.** With every frame drawn three times by a
+milliseconds host, v0.1.1 settled the unit at frame 31 or 38 of 40 and stepped
+the lamp on most repeats; 0.1.2 settles at frame 4. `--clock` runs in real time,
+so under heavy load it only bounds the frame where the clock switches.
+
+**Mix 0 turned a keyed clip solid.** The composite wrote alpha 1. From 0.1.2 the
+output's alpha is `clip.a + (1 - clip.a) * Mix`, in the shaders and in
+`demo/plugin.js` alike (15 of 15 shaders still match). Opaque clips are
+byte-identical in six scenes.
+
+**The log folder needed a shell.** `mkdir -p` through `std::system` broke on an
+apostrophe; it's mkdir(2) a level at a time now (`--diag`).
+
+**macOS make keeps one-second timestamps.** An edit saved in the same second as
+the last build can be skipped. Delete the `.o` files to force it; touching them
+doesn't help.
+
+**The Host view step skips in a worktree**: it looks for `../oxbow`, which isn't
+beside a worktree.
 
 ## Every numeric check, and where its tolerance comes from
 
@@ -403,9 +440,13 @@ batches.
 | `--aspect` Warm | 1 ulp of T | the warm temperature is rounded to float once; the share cancels in double |
 | `--aspect` 9:16 vs 16:9 | both lamps' `--heat` recurrence bounds + 1e-6 of the heat put in | the same steps, each mean to its own recurrence; the bulb's rate through ten float roundings a side |
 | `--lens` | xi / R (4/3 of it at R/2) | the edge is at the interface's middle to half its width |
-| `--state` | exact | every piece of GL state a host could care about |
+| `--state` | exact | every piece of GL state a host could care about: from 0.1.2 the program, draw and read framebuffers apart, units 0-7, the active unit and pack/unpack alignment too |
+| `--repeat` | exact | three draws an instant against one: values, kicks, onsets, and every repeat caught |
+| `--clock` | settled by frame 4 | a milliseconds host drawing each frame three times; real time, so a bound under load |
+| `--alpha` | exact | `clip.a + (1 - clip.a) * Mix` at Mix 0 and 0.37 |
+| `--diag` | made | the log folder under an apostrophe |
 
-Every one has a negative control in `--negative` (17 wrong models, all
+Every one has a negative control in `--negative` (20 wrong models, all
 detected; the two aspect ones expect v0.1.0's unshared bulb and world, and
 `--persist`'s runs v0.1.0's transport, the sharpening's Gamma set to 0, which
 lapses at 15 lamp-minutes with half the wax's area gone), and
@@ -444,7 +485,10 @@ buoyancy) and requires `--crossover` to fail (three checks do).
     source/Bassalt.*     the plugin: clock, events, bulb, the multigrid, the passes
     source/Audio.*       millpond's analyser, plus the bass level and priming switch
     source/PassBuffer.*  FFGLFBO with the leak fixed
-    source/GLState.h     put the host's state back (now the pack buffer too)
+    source/GLState.h     put the host's state back: pack buffer, program, draw and
+                         read framebuffers, units 0-7, active unit, alignment
+    source/ArenaPresets.* writes the compiled-in presets/arena/**.xml on first load
+    presets/arena.json   Resolume's preset menu, by hand (no Preset control, no table)
     tools/bstest/        the harness: the checks, the CPU Darcy system, --pipe/--film
     tools/sweep.py       no control is silently dead
     tools/verify.sh      all of it
@@ -474,8 +518,22 @@ buoyancy) and requires `--crossover` to fail (three checks do).
   distance to the world (`physics::AspectShare`). v0.1.0 made a narrower frame
   a smaller lamp on the same bulb, and a portrait one boiled (the traps).
 - **Raw GL bindings** in the passes rather than the SDK's `Scoped*`: those clear
-  to 0 on exit and cannot unwind three or more units (millpond's trap). Every
-  unit is unbound once at the end of `ProcessOpenGL`; `--state` checks.
+  to 0 on exit and cannot unwind three or more units (millpond's trap). Up to
+  0.1.1 every unit was unbound once at the end of `ProcessOpenGL`; from 0.1.2
+  `GLState.h` puts back what the host had instead. `--state` checks.
+- **Six presets in Resolume's own menu, no Preset control** (0.1.2): Classic,
+  Dyed, Bass Lamp, Rush, Big Blobs and Clip Melt, in `presets/arena.json`,
+  written by hand. Each also sets the standard lamp (0.30 m, 4 mm gap, 22 C,
+  Coil 0.5, wax melting at 50 C), and keeps Detail, Wax Amount, Pour
+  Threshold, Audio, Mix, View and Arena's Opacity; no preset presses a button.
+  Bass Lamp needs an Audio source, which a preset can't pick: without one it
+  idles at 15 W (mean 38 C), slow but alive. After a preset that changes Bulb
+  or Salt the lamp takes a while to settle, and Warm jumps there. To change
+  them: edit `presets/arena.json`, run
+  `~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build .`
+  for `presets/arena/**.xml`, commit both; verify's "Arena presets" step fails
+  on stale XML. A shipped name is permanent: a preset dropped or renamed later
+  stays on users' disks.
 - **About is generated, `guide = ""`**: `StoatworksAbout.h` comes from
   sync-about.py since the v0.1.0 registration; with no user guide the About
   block is four parameters (38 in all). Writing a guide and setting
@@ -491,13 +549,19 @@ plist, ad-hoc signature, `oxbow probe` reads `SW Bassalt` / `BS01` / effect),
 
 Assumed, or not done:
 
-- **Never loaded into Resolume.** How 38 parameters in seven groups present,
-  whether the tint and wax colour show as swatches, whether the clock arrives in
-  seconds (it is voted on), whether the events show as buttons.
+- ☠️ **On a Mac, Resolume has only checked the preset menu.** In Arena 7.29 on
+  macOS all six presets are listed, and adding the effect with each one gives
+  exactly the values `presets/arena.json` asks for (`arena_presets.py check`,
+  from stoatworks-backend/resolume-presets). That check sets values and reads
+  them back; the presets were drawn as stills, never watched moving. Still
+  unknown there: how 38 parameters in seven groups present, whether the tint and
+  wax colour show as swatches, whether the events show as buttons. The clock
+  vote is now checked against a milliseconds host drawing each frame three
+  times (`--clock`), but not against Resolume's own clock.
 - **Resolume's FFT bins**, and Bass and Kick against real music.
-- **Windows** built by CI (release.yml, MSVC), never run. The pack-buffer read,
-  `precise` and RGBA32F render targets are standard on DX11-class parts but
-  untested.
+- **Windows** built by CI (release.yml, MSVC). v0.1.2 on Windows:
+  WINDOWS_PENDING. The pack-buffer read, `precise` and RGBA32F render targets
+  are standard on DX11-class parts but untested.
 - **The look** is judged by eye: the lens rims streak where the lens's slope is
   steep, and the Cylinder's outermost few per cent band where rays graze.
 - **Short waves are slow.** At 128 cells the diffuse interface passes only
@@ -562,7 +626,8 @@ shared kit (`stoatworks-backend/resolume-demo`, vendored by hand into
   WebGL errors; `bufferData` fresh storage before each request silences it.
 - **Clip = Behind** by default with the kit's geometry card first (the nearest
   thing to the harness's card); Lights on black is the clip to Pour from. The
-  composite writes alpha 1, so there is no backdrop picker.
+  composite wrote alpha 1 when this was decided, so there is no backdrop picker.
+  From 0.1.2 its alpha is `clip.a + (1 - clip.a) * Mix`: 1 only at Mix 1.
 - **Detail stays at the plugin's default, 128.** The default lamp (224 x 128,
   2 substeps a frame at 3x) measured ~50 fps in Chrome on this Mac's Apple
   Silicon GPU; at 30x it takes ~16 substeps a frame. Headless SwiftShader runs

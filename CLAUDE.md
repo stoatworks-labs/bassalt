@@ -26,10 +26,12 @@ anything marked `precise`.
 - Dump what a check sets up: `--dump DIR` with a check (development aid)
 
 ## Verify
-- Everything: `tools/verify.sh` (~7 min, two of them `--persist`: fresh
+- Everything: `tools/verify.sh` (~7 min on an idle machine, two of them
+  `--persist`; 33 min under a load of 47, so time it again on a quiet one: fresh
   universal build, every check, the negative controls, the mutation, the
-  sweep, lipo, plist, names, ad-hoc signature, `oxbow probe`, the bench). Do
-  not edit it while it runs.
+  sweep, the repeat film, lipo, plist, names, ad-hoc signature, `oxbow probe`,
+  the bench, the Arena presets). Do not edit it while it runs. The Host view
+  step skips in a worktree (it looks for `../oxbow`).
 - **Rest**: `--still` (a level slab's psi exactly 0; a neutral blob's currents
   bounded and falling). **Conservation**: `--volume` (wax to six random walks
   of rounding; the local maximum principle for heat, every cell every step).
@@ -42,13 +44,24 @@ anything marked `precise`.
   system), `--rt` (Rayleigh-Taylor growth and cutoff), `--diffusion`, `--heat`
   (the lumped law and the joule budget), `--bulb` (63% at tau; primed onset).
 - **The solve**: `--multigrid`. **The optics**: `--glass` (three rasters, one
-  portrait), `--lens` (a round blob is a sphere's lens). **The host**: `--state`.
+  portrait), `--lens` (a round blob is a sphere's lens). **The host**: `--state`
+  (program, draw and read framebuffers, units 0-7, active unit, pack/unpack
+  alignment), `--repeat` (three draws an instant are one draw's lamp: values,
+  kicks, onsets, every repeat caught), `--clock` (a milliseconds host drawing
+  each frame three times settles by frame 4; real time, so under load it only
+  bounds the switch frame), `--alpha` (output alpha is
+  `clip.a + (1 - clip.a) * Mix`), `--diag` (the log folder under an apostrophe).
+- `--repeat N` draws every frame N times at the same host time in any mode; a
+  bare `--repeat` runs the check. verify's "Repeat draws" step films 240 frames
+  with a beat, Kick and Bass once and three times and compares the bytes.
 - **Any aspect**: `--aspect` (Warm at five aspects is the 16:9 lamp's
   temperature; a 9:16 lamp warms on the 16:9 curve). The watts and Refraction
   are a 16:9 lamp's; other frames get `physics::AspectShare` of them, exactly
   1 at 16:9 -- keep it that way, or 16:9 output stops being bit-identical.
-- **The checks can fail**: `--negative` (17 wrong models), `--mutate` (one
-  character of the shipped GLSL).
+- **The checks can fail**: `--negative` (20 wrong models; repeat, clock and
+  alpha new in 0.1.2), `--mutate` (one character of the shipped GLSL).
+- Resolume's preset menu: verify's "Arena presets" step runs the kit's
+  `build . --check` (see *Arena presets*).
 - No dead controls: `python3 tools/sweep.py` (30 live; five need the context
   table: audio, a raised bass, a pour).
 - Render cost: `./build/bstest --bench`.
@@ -83,14 +96,46 @@ anything marked `precise`.
 - `bassalt_core` is an OBJECT library: the plugin registers itself from a
   file-scope constructor nothing references.
 - The macOS build must be universal. Check with `lipo`, never the build log.
+- **Anything per draw must key on host time.** Resolume draws each instant 2+
+  times. The wax steps by elapsed host time x Speed, so it was already still on
+  a repeat; the clock vote, the time step and the audio update now skip a draw
+  within `kRepeatSeconds` (0.5 ms) of the last, and the lens solve re-runs only
+  when the lamp or its grid changed. More than `kMaxRepeats` (8) in a row is a
+  stopped clock. `--repeat N` reproduces it.
+- **The audio follower: no time, no change** (dt == 0 moves nothing).
+- **GL state is saved and put back** (`GLState.h`), not unbound at the end of
+  the frame.
+- **The output's alpha is `clip.a + (1 - clip.a) * Mix`**, 1 only at Mix 1;
+  shaders and `demo/plugin.js` stay identical.
+- **The log folder is made with mkdir(2)**, a level at a time, never a shell.
+- **macOS make keeps one-second timestamps**: delete the `.o` files to force a
+  rebuild after a quick edit; don't touch them.
 - Fleet repo: `stoatworks-labs/bassalt`, `~/Projects/resolume/bassalt`,
   released v0.1.0 2026-09-23 and v0.1.1 2026-10-06, registered in projects.json,
   sync-about TARGETS and names.json. Version lives in CMakeLists `project(VERSION)` and
   `StoatworksAbout.h` (generated; `sync-about.py --only bassalt --apply`).
 
+## Arena presets
+- Resolume's own preset menu gets six lamps (`presets/arena.json`, `SW Bassalt`,
+  folder `Video Effects/SW Bassalt/`): Classic, Dyed, Bass Lamp, Rush, Big Blobs,
+  Clip Melt. Bassalt has no Preset control and no table, so **`presets/arena.json`
+  is edited by hand**. `keep` (Detail, Pour Threshold, Wax Amount, Audio, Mix,
+  View, Opacity) is never written; buttons are never in a preset. Every preset
+  also sets the standard lamp (Lamp Height 0.477, Gap 0.463, Ambient 0.4, Coil
+  0.5, Melting Point 0.43). Bass Lamp needs the operator to pick an Audio source.
+- Then `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build .`
+  writes `presets/arena/**.xml`, compiled in and written on first load in Arena
+  or Avenue. Commit the XML with the JSON; verify's "Arena presets" step fails if
+  it's stale, and says "skipped … UNCHECKED" without the kit.
+- Against a running Arena: `arena_presets.py check .` (`--port 18080` for win-lab).
+  Arena reads its presets folder once, at startup.
+- A shipped preset's name is permanent: dropped or renamed later, it stays on disk.
+
 ## Not done yet
-- Never loaded into Resolume (oxbow probe only). No OFX port, factory presets
-  or rocket mask. The Windows DLL is built by CI, never run.
+- On macOS, Resolume has only checked the preset menu: in Arena 7.29 all six
+  presets are listed and recall exactly (`arena_presets.py check`), drawn as
+  stills, never watched moving. No OFX port, Preset control or rocket mask. The
+  Windows DLL is built by CI; v0.1.2 on Windows: WINDOWS_PENDING.
 - `ATTRIBUTIONS.md` is still a hand copy: bassalt is in names.json but not in
   sync-attributions' component lists.
 

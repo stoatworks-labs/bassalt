@@ -1,8 +1,10 @@
 # bassalt
 
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
-> (Anthropic), directed and reviewed by a human author. It has **never been
-> loaded into Resolume**. Everything below is measured by an offline harness
+> (Anthropic), directed and reviewed by a human author. As of v0.1.2 it's had its **preset
+> menu checked in Arena 7.29 on macOS**, which sets values and reads them back rather than
+> looking at the lamp; nothing has watched it run in Resolume. v0.1.2 on Windows:
+> WINDOWS_PENDING. Everything else is measured by an offline harness
 > that drives the real plugin class in a headless GL context: the GPU's flow
 > solve against an exact CPU solve, the flow against the Hele-Shaw speed of a
 > blob extrapolated over three resolutions (0.1-0.5% out), a level lamp at rest
@@ -172,23 +174,69 @@ Two hours of lamp at 30x now keep 94% of the wax's area as blobs (89% at 9:16),
 with the water under 1% wax, and six hours look the same. The difference shows
 from the first moving frame, at every aspect, 16:9 included.
 
+## Presets in Resolume's preset menu
+
+Bassalt has no Preset control, but from v0.1.2 **Resolume's own preset menu** (the dropdown
+at the top of the effect's panel) has six lamps in it:
+
+- **Classic**: orange wax in purple liquid, in a Cylinder.
+- **Dyed**: the clip becomes the wax, behind Flat glass.
+- **Bass Lamp**: the bass drives the bulb, which idles at 15 W. Pick an Audio source for it,
+  which a preset can't do for you: without one the lamp idles, slow but alive (about 38 C);
+  with a beat it sends up a rising column.
+- **Rush**: amber wax in red liquid, fast (30x).
+- **Big Blobs**: larger green blobs in a pale-blue Cylinder.
+- **Clip Melt**: the clip's bright parts heat the wax, so it rises over them.
+
+Every one also puts the lamp back to the standard one: 0.30 m tall, a 4 mm gap, 22 C ambient,
+the coil at half and wax melting at 50 C. A preset that changes the Bulb or the Salt takes a
+while of lamp time to settle into its new look; press **Warm** to jump straight there.
+
+There's nothing to install: the first time Arena or Avenue loads Bassalt, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Bassalt/` (Avenue's own folder in Avenue)
+before Resolume reads that folder. Loaded anywhere but Resolume, it writes nothing. They leave
+Detail, Wax Amount, Pour Threshold, Audio, Mix, View and Arena's own Opacity alone, and press
+none of the buttons (Warm, Reset, Pour). Bassalt only replaces a preset it wrote and you haven't
+changed: edit one and yours stays, delete one and it stays gone. Delete the folder to get all six
+back, or set `STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
+
 ## Status
 
-**v0.1.1, released 2026-10-06, and still early days.** It carries two fixes to
+**v0.1.2, and still early days.** v0.1.1 (2026-10-06) carried two fixes to
 v0.1.0 (2026-09-23): frames that aren't 16:9 (*Any aspect*, above), and wax
 that dissolved into the water after about an hour of lamp (*The wax lasts*,
-above).
+above). v0.1.2 adds the [preset menu](#presets-in-resolumes-preset-menu) and fixes
+what Resolume's way of drawing did to it:
 
-It has **never been loaded into Resolume** on either platform. Everything here
+- **The preview and the output show the same lamp.** Resolume draws each instant more than
+  once (the output, the preview, the thumbnails). The wax already stepped by host time, so it
+  stood still on a repeat, but the lens solve, the audio follower and the clock vote ran once
+  per draw. Now a draw at the same host time, to within half a millisecond, skips the clock
+  vote, the time step and the audio, and re-solves the lens only if the lamp changed. More
+  than eight in a row is taken as a stopped clock.
+- **Kick and Bass follow the music.** Counted once per draw, Kick fired about three times too
+  often, always at full strength, and a bass-driven bulb never cooled in a breakdown.
+- **The clock locks within a few frames** of a lamp being added, not about half a second.
+- **Mix works with keyed clips.** The output's alpha was always 1, so at Mix 0 a clip with
+  transparency turned solid. It's now the clip's alpha, going to opaque only as Mix goes to 1.
+- **Resolume's textures and shader are handed back** after each frame, rather than everything
+  being unbound, and the log folder is made without a shell, so an apostrophe in the path no
+  longer stops it.
+
+On macOS, **Resolume has only checked the preset menu**. In Arena 7.29 all six presets are
+listed, and adding the effect with each one gives exactly the values `presets/arena.json` asks
+for (`arena_presets.py check`, through Arena's REST API). That check sets values and reads them
+back; the presets were drawn there as stills, not watched moving, and the fixes above are
+checked in the harness, not in Resolume. v0.1.2 on Windows: WINDOWS_PENDING. Everything else
 comes from the offline harness, which drives the real plugin class headlessly.
 `oxbow probe` on the *downloaded, notarised* release bundle reads it the way a
 host does and finds `SW Bassalt` / `BS01` / effect, 38 parameters (the lamp's
 34, then the About block's text and three buttons); nothing else has run it.
 It's only been measured on macOS (Apple Silicon). The Windows x64 DLL is built
-by MSVC in CI (it compiled first time, which I've decided not to question) and
-nothing has run it. There's no OpenFX port and no
-factory presets, and the browser demo (below) is the plugin's shaders rather
-than the plugin.
+by MSVC in CI (it compiled first time, which I've decided not to question); for
+v0.1.2 on Windows, see above. There's no OpenFX port and no Preset control (the
+six presets are in Resolume's own menu), and the browser demo (below) is the
+plugin's shaders rather than the plugin.
 The macOS downloads are signed and notarised (`spctl`: Notarized Developer
 ID); the Windows ones are unsigned.
 
@@ -212,8 +260,13 @@ What's measured, on this Mac:
 | the glass | Flat is the identity to **3e-8**; Cylinder is Snell's law to **1e-5** at two 16:9 rasters and **4e-5** at 9:16 |
 | any aspect | Warm puts a 9:16, 4:5, 1:1 or 21:9 lamp at the 16:9 lamp's temperature to **0.04 ulp**; from cold, a 9:16 lamp warms on the 16:9 curve to **3e-4** of the rounding bound |
 | the lens | a round blob is a sphere's chord to **2.6-3.7%** at the centre (the interface's width) |
-| GL state | everything a host could care about, pack buffer included, as it went in |
-| negative controls | **17** deliberately wrong models, **all 17** detected; one character of shipped GLSL changed, **caught** |
+| GL state | everything a host could care about, pack buffer included, as it went in; from v0.1.2 the program, the draw and read framebuffers apart, textures on units 0-7, the active unit and the pack and unpack alignment too (v0.1.1's code: 28 wrong) |
+| repeats | every frame drawn three times, as Resolume does: **0** of 230,400 output values differ from one draw, the same 10 kicks and 18 onsets, all 480 repeats caught (v0.1.1's code: 105,031 values differ, 28 kicks against 10); a 4.2 M-byte difference in verify's repeat film is gone |
+| clock | a milliseconds host with every frame drawn three times: the unit settles at frame **4** (v0.1.1's code: 31 or 38 of 40) and no repeat steps the lamp |
+| alpha | a keyed clip's alpha at Mix 0 and 0.37 is what `clip.a + (1 - clip.a) * Mix` says, exactly (v0.1.1's code: off by 1.0 and 0.63) |
+| diag | the log folder is made, a level at a time, under a path with an apostrophe in it |
+| presets | the preset kit's `build . --check` holds the compiled-in XML to `presets/arena.json` |
+| negative controls | **20** deliberately wrong models, **all 20** detected (repeat, clock and alpha new); one character of shipped GLSL changed, **caught** |
 | dead controls | **30** parameters, all live: every one but the Audio buffer, the buttons and the About text |
 
 Render cost (`bstest --bench`, the warm lamp at the default 3x, best of five
@@ -297,6 +350,10 @@ The offline harness renders the real plugin class headlessly:
     ./build/bstest --aspect               any aspect runs the 16:9 lamp
     ./build/bstest --lens                 a round blob is a sphere's lens
     ./build/bstest --state                the host's GL state comes back as it went in
+    ./build/bstest --repeat               three draws an instant give one draw's lamp
+    ./build/bstest --clock                the unit settles from a Resolume-like host
+    ./build/bstest --alpha --diag         Mix with a keyed clip; the log folder
+    ./build/bstest --repeat 3 ...         any render or film, every instant drawn 3 times
     ./build/bstest --negative             every check above, against a wrong model
     ./build/bstest --mutate               one character of the shaders, changed
     ./build/bstest --bench                720p through 4K
