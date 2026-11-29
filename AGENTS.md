@@ -560,7 +560,7 @@ Assumed, or not done:
   times (`--clock`), but not against Resolume's own clock.
 - **Resolume's FFT bins**, and Bass and Kick against real music.
 - **Windows** built by CI (release.yml, MSVC). v0.1.2 on Windows:
-  WINDOWS_PENDING. The pack-buffer read, `precise` and RGBA32F render targets
+  this release's build passed the same gate (Arena 7.27.1, software rendering): all 39 controls as declared, 25 shown moving the picture, the five audio controls skipped, Pour Threshold and Wax Amount left to their own checks (they act only on Pour and Reset), and all 6 presets listed and recalled exactly. The pack-buffer read, `precise` and RGBA32F render targets
   are standard on DX11-class parts but untested.
 - **The look** is judged by eye: the lens rims streak where the lens's slope is
   steep, and the Cylinder's outermost few per cent band where rays graze.

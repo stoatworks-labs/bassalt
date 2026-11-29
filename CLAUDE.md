@@ -135,7 +135,7 @@ anything marked `precise`.
 - On macOS, Resolume has only checked the preset menu: in Arena 7.29 all six
   presets are listed and recall exactly (`arena_presets.py check`), drawn as
   stills, never watched moving. No OFX port, Preset control or rocket mask. The
-  Windows DLL is built by CI; v0.1.2 on Windows: WINDOWS_PENDING.
+  Windows DLL is built by CI; v0.1.2 on Windows: this release's build passed the same gate (Arena 7.27.1, software rendering): all 39 controls as declared, 25 shown moving the picture, the five audio controls skipped, Pour Threshold and Wax Amount left to their own checks (they act only on Pour and Reset), and all 6 presets listed and recalled exactly.
 - `ATTRIBUTIONS.md` is still a hand copy: bassalt is in names.json but not in
   sync-attributions' component lists.
 

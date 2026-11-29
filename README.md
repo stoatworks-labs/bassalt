@@ -4,7 +4,7 @@
 > (Anthropic), directed and reviewed by a human author. As of v0.1.2 it's had its **preset
 > menu checked in Arena 7.29 on macOS**, which sets values and reads them back rather than
 > looking at the lamp; nothing has watched it run in Resolume. v0.1.2 on Windows:
-> WINDOWS_PENDING. Everything else is measured by an offline harness
+> this release's build passed the same gate (Arena 7.27.1, software rendering): all 39 controls as declared, 25 shown moving the picture, the five audio controls skipped, Pour Threshold and Wax Amount left to their own checks (they act only on Pour and Reset), and all 6 presets listed and recalled exactly. Everything else is measured by an offline harness
 > that drives the real plugin class in a headless GL context: the GPU's flow
 > solve against an exact CPU solve, the flow against the Hele-Shaw speed of a
 > blob extrapolated over three resolutions (0.1-0.5% out), a level lamp at rest
@@ -227,7 +227,7 @@ On macOS, **Resolume has only checked the preset menu**. In Arena 7.29 all six p
 listed, and adding the effect with each one gives exactly the values `presets/arena.json` asks
 for (`arena_presets.py check`, through Arena's REST API). That check sets values and reads them
 back; the presets were drawn there as stills, not watched moving, and the fixes above are
-checked in the harness, not in Resolume. v0.1.2 on Windows: WINDOWS_PENDING. Everything else
+checked in the harness, not in Resolume. v0.1.2 on Windows: this release's build passed the same gate (Arena 7.27.1, software rendering): all 39 controls as declared, 25 shown moving the picture, the five audio controls skipped, Pour Threshold and Wax Amount left to their own checks (they act only on Pour and Reset), and all 6 presets listed and recalled exactly. Everything else
 comes from the offline harness, which drives the real plugin class headlessly.
 `oxbow probe` on the *downloaded, notarised* release bundle reads it the way a
 host does and finds `SW Bassalt` / `BS01` / effect, 38 parameters (the lamp's
